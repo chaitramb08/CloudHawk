@@ -1,0 +1,8 @@
+scenario,initial_status,detected_cause,predicted_risk,anomaly_score,actions,result,detect_s,mttr_s
+normal,Healthy,none,Healthy,0.0,none,no incident,,
+cpu_overload,Healthy,CPU overload,Critical,0.999,scale_out,resolved,0.0,3.0
+memory_pressure,Healthy,Memory pressure,Critical,0.999,restart_service,resolved,0.0,3.0
+service_crash,Healthy,Application service crash (unresponsive),Critical,0.996,restart_service,resolved,1.0,3.0
+network_latency,Healthy,Network latency / congestion,Critical,0.988,reroute_traffic,resolved,1.0,4.0
+server_down,Healthy,Instance unreachable,Critical,1.0,replace_instance,resolved,1.0,4.0
+persistent_crash,Healthy,Application service crash (unresponsive),Critical,0.997,restart_service -> replace_instance,resolved,1.0,35.0

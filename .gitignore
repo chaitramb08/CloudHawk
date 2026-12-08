@@ -1,0 +1,16 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+.aws/
+*.db
+*.sqlite
+*.sqlite3
+logs/
+.pytest_cache/
+.streamlit/secrets.toml
+.DS_Store
+Thumbs.db

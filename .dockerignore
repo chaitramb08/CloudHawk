@@ -1,0 +1,17 @@
+.git
+.github
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.pem
+*.key
+.aws/
+.vscode/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/model.joblib
+data/scenario_results.csv
+*.zip

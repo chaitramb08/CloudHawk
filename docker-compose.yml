@@ -1,0 +1,69 @@
+# Start everything:   docker compose up --build
+# Stop:               docker compose down        (add -v to also delete the database volume)
+name: cloudhawk
+
+x-common-env: &common-env
+  CLOUDHAWK_BACKEND: http://backend:8000
+
+services:
+  backend:
+    build: .
+    image: cloudhawk:latest
+    command: ["python", "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    environment:
+      CLOUDHAWK_DB: /app/data/cloudhawk.db
+      CLOUDHAWK_MODEL: /app/data/model.joblib
+      # Safe defaults: simulated cloud. Change them in a .env file (see .env.example), never in git.
+      CLOUDHAWK_CLOUD_MODE: ${CLOUDHAWK_CLOUD_MODE:-mock}
+      CLOUDHAWK_AWS_DRY_RUN: ${CLOUDHAWK_AWS_DRY_RUN:-1}
+      CLOUDHAWK_AUTO_APPROVE_REPLACE: ${CLOUDHAWK_AUTO_APPROVE_REPLACE:-}
+      CLOUDHAWK_COOLDOWN: ${CLOUDHAWK_COOLDOWN:-30}
+      CLOUDHAWK_ASG_NAME: ${CLOUDHAWK_ASG_NAME:-}
+      CLOUDHAWK_TARGET_GROUP_ARN: ${CLOUDHAWK_TARGET_GROUP_ARN:-}
+      CLOUDHAWK_RESTART_CMD: ${CLOUDHAWK_RESTART_CMD:-}
+    volumes:
+      - cloudhawk-data:/app/data
+      # Only if you later use CLOUDHAWK_CLOUD_MODE=aws with your own credentials (read-only):
+      # - ${USERPROFILE}/.aws:/home/cloudhawk/.aws:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    image: cloudhawk:latest
+    command: ["python", "-m", "streamlit", "run", "dashboard/app.py",
+              "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+    ports:
+      - "8501:8501"
+    environment:
+      <<: *common-env
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # SAMPLE (synthetic) servers so the dashboard has several instances. Remove this service if you don't want them.
+  sample-fleet:
+    build: .
+    image: cloudhawk:latest
+    command: ["python", "-m", "simulation.sample_fleet", "--count", "2"]
+    environment:
+      <<: *common-env
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  cloudhawk-data:
+
+# NOTE: the real-metrics collector is NOT a container on purpose. Inside Docker, psutil would measure the
+# container, not your PC. Run it on the machine you want to monitor:
+#   python -m monitoring.collector --instance-id local_server        (talks to http://127.0.0.1:8000)
